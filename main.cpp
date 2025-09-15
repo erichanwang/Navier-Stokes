@@ -1,8 +1,9 @@
-#include <iostream>
-#include <cmath>
-#include <vector>
-#include <algorithm>
-#include <filesystem>
+#include <iostream>   // for cout, cerr, endl
+#include <cmath>      // for fabs
+#include <cassert>    // for assert
+#include <fstream>    // if you’re writing files
+#include <SFML/Graphics.hpp>
+
 
 using namespace std;
 
@@ -101,9 +102,8 @@ int calc_matrix_SORR_5diag(int max_iteration) {
 }
 
 #include <fstream>
+#include <SFML/Graphics.hpp>
 
-// Simple console visualization of velocity vector magnitude
-#include <filesystem>
 void visualize() {
     cout << "Velocity magnitude at pressure nodes:" << endl;
     for (int j = 0; j < NY; j++) {
@@ -115,8 +115,41 @@ void visualize() {
     }
 }
 
-#include <cassert>
-#include <chrono>
+void visualizeSFML() {
+    const int windowWidth = NX * 40;
+    const int windowHeight = NY * 40;
+
+    sf::RenderWindow window(sf::VideoMode(windowWidth, windowHeight), "Navier-Stokes 2D Velocity Field");
+
+    while (window.isOpen()) {
+        sf::Event event;
+        while (window.pollEvent(event)) {
+            if (event.type == sf::Event::Closed)
+                window.close();
+        }
+
+        window.clear(sf::Color::Black);
+
+        for (int j = 0; j < NY; j++) {
+            for (int i = 0; i < NX; i++) {
+                int idx = j * NX + i;
+                double velocity = u[idx];
+
+                // Map velocity magnitude to color intensity (blue to red)
+                int colorValue = static_cast<int>(std::min(255.0, velocity * 255.0));
+                sf::Color color(colorValue, 0, 255 - colorValue);
+
+                sf::RectangleShape cell(sf::Vector2f(38, 38));
+                cell.setPosition(i * 40 + 1, j * 40 + 1);
+                cell.setFillColor(color);
+
+                window.draw(cell);
+            }
+        }
+
+        window.display();
+    }
+}
 
 bool testSolverConvergence(int nx, int ny, int max_iter, double tolerance) {
     // Setup grid size globals temporarily
@@ -167,6 +200,8 @@ int main() {
     visualize();
 
     writeVelocityToFile("velocity_output.txt");
+
+    visualizeSFML();
 
     // Run test for convergence
     bool passed = testSolverConvergence(10, 5, 10000, 0.0001);
